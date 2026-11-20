@@ -2,8 +2,8 @@
 name: remember
 description: >-
   Write a session handoff to the mempalace diary — what got done, what's next,
-  and the non-obvious context the next session needs — the way claude-remember's
-  /remember does, but into the mempalace palace. Use when the user says
+  and the non-obvious context the next session needs — like a /remember
+  command, but into the mempalace palace. Use when the user says
   "/remember", "remember this", "save the session", "write a handoff", "diary",
   or is wrapping up work worth carrying forward. The explicit capture path that
   complements the SessionStart auto-load.
