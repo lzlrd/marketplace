@@ -40,6 +40,12 @@
       "category": "productivity"
     },
     {
+      "name": "claudini",
+      "source": "./claudini",
+      "description": "Lets Claude read video and audio, which it cannot watch or hear, through Google Gemini. Bundles the claudini MCP server: describe_media uploads a local file to the Gemini Files API and returns a verbatim, timestamped transcript with speakers, the on-screen text, a timeline and a summary, then deletes the upload. Long files are described in overlapping windows. Requires Bun >= 1.3, FFmpeg's ffprobe and a Gemini API key, which Claude Code asks for on install.",
+      "category": "productivity"
+    },
+    {
       "name": "prompting",
       "source": "./prompting",
       "description": "Write, optimize, or migrate a prompt for a specific Claude, Gemini, or GPT model, tuned to that model's documented behavior: Claude Fable 5.2, Mythos 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5, and Opus 4.8; Gemini 3 and 4 Carbon; GPT-6 and 6.2. Works offline from a mirror of each vendor's prompting guides. Returns the finished prompt, plus the request settings to change when the fix is not prompt text. Auto-engages when you write or tune a prompt; slash-available as /prompting.",
