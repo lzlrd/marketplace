@@ -1,0 +1,10 @@
+# Dependencies
+node_modules/
+
+# Logs & env
+*.log
+.env
+.env.*
+
+# OS
+.DS_Store

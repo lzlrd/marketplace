@@ -1,0 +1,31 @@
+{
+  "name": "claudini",
+  "version": "1.0.0",
+  "description": "Read video and audio with Google Gemini, which Claude cannot watch or hear. Bundles the claudini MCP server (describe_media): a verbatim, timestamped transcript with speakers, the on-screen text, a timeline and a summary of a local file. Requires Bun >= 1.3 and FFmpeg's ffprobe on PATH, and a Gemini API key.",
+  "author": {
+    "name": "Diab Neiroukh",
+    "url": "https://github.com/lzlrd"
+  },
+  "homepage": "https://github.com/lzlrd/marketplace/tree/master/claudini",
+  "repository": "https://github.com/lzlrd/marketplace",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "keywords": ["mcp", "gemini", "video", "audio", "transcription", "ocr"],
+  "userConfig": {
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Gemini API key",
+      "description": "A Gemini Developer API key from https://aistudio.google.com/apikey. Claude Code keeps it out of settings.json, in the macOS Keychain or otherwise ~/.claude/.credentials.json, and passes it only to the claudini server.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "claudini": {
+      "command": "sh",
+      "args": ["-c", "cd \"${CLAUDE_PLUGIN_ROOT}\" && bun install --frozen-lockfile 1>&2 && exec bun src/index.ts"],
+      "env": {
+        "CLAUDINI_GEMINI_API_KEY": "${user_config.gemini_api_key}"
+      }
+    }
+  }
+}
