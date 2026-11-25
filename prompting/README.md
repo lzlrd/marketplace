@@ -58,10 +58,10 @@ long answers delivered in segments.
 
 ## How It Decides
 
-Most of the work is diagnosis. The model guides are organised by observed behaviour (stops
-early, goes quiet on long turns, delegates too much, drifts from its instructions, returns
-refusals), so the skill matches what you report to a section, adds the few lines that section
-calls for, and removes instructions written for an older model.
+Most of the work is diagnosis. The model guides are organised by observed behaviour (stops early,
+goes quiet on long turns, delegates too much, drifts from its instructions, returns refusals) or
+by topic, so the skill matches what you report to a section, adds the few lines that section calls
+for, and removes instructions written for an older model.
 
 It applies the vendors' own rule for reading their guidance: a technique that names a model was
 measured on that model. Guidance for Fable 5.1 is not applied to Fable 5.2 because the names are
@@ -69,7 +69,8 @@ close, and a Claude pattern is not evidence about Gemini or GPT.
 
 ## Knowledge Base
 
-`references/` holds one general guide per vendor and one file per model family.
+`references/` holds one general guide per vendor and one file per model family, or two for GPT-5.6,
+which has a separate prompting guide.
 
 | File | Covers |
 | --- | --- |
@@ -85,13 +86,16 @@ close, and a Claude pattern is not evidence about Gemini or GPT.
 | `gemini-3.md` | The Gemini 3 section of the same page |
 | `gemini-4.md` | The five practical tips from the Gemini 4 Carbon developer guide |
 | `gpt-general.md` | OpenAI's prompt engineering guide |
+| `gpt-5.6.md` | OpenAI's guide for the GPT-5.6 family |
+| `gpt-5.6-prompting.md` | OpenAI's prompting guidance for GPT-5.6 |
 | `gpt-6.md` | OpenAI's guide for the GPT-6 family |
 | `gpt-6.2.md` | OpenAI's guide for GPT-6.2 |
 
 Every file is an unedited copy of its page, or an unedited section of one, with one exception:
 Google's Gemini 4 guide has no downloadable form, so `gemini-4.md` is a summary. A model file is
-named for its family and holds the current version's page. `references/SOURCES.md` records each
-URL and the fetch date.
+named for its family and holds the current version's page, except Opus 4.8 and GPT-5.6, which are
+kept as previous generations and named for their version. `references/SOURCES.md` records each URL
+and fetch date.
 
 The pages belong to Anthropic, Google and OpenAI and are not covered by this repository's
 licence. The notebook is MIT, with its notice kept beside it.
@@ -134,6 +138,8 @@ prompting/
         ├── gemini-3.md
         ├── gemini-4.md
         ├── gpt-general.md
+        ├── gpt-5.6.md
+        ├── gpt-5.6-prompting.md
         ├── gpt-6.md
         └── gpt-6.2.md
 ```

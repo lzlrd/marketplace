@@ -1,6 +1,6 @@
 # Sources
 
-Every file in this directory except this one and `gemini-4.md` is an unedited copy of the page named below, an unedited section of it, or the page with one named section taken out, fetched on 2026-11-19. Nothing in them has been reworded, trimmed, or reordered.
+Every file in this directory except this one and `gemini-4.md` is an unedited copy of the page named below, an unedited section of it, or the page with one named section taken out, fetched on 2026-11-19 (the two GPT-5.6 files on 2026-11-23). Nothing in them has been reworded, trimmed, or reordered.
 
 | File | Describes | Source |
 |---|---|---|
@@ -17,12 +17,14 @@ Every file in this directory except this one and `gemini-4.md` is an unedited co
 | `gemini-3.md` | Gemini 3 | The "Gemini 3" section of the same page |
 | `gemini-4.md` | Gemini 4 Carbon | <https://aistudio.google.com/learn/gemini-4-carbon-developer-guide>, section "5 practical tips for building with Gemini 4 Carbon" (a summary, see below) |
 | `gpt-general.md` | OpenAI models in general | <https://developers.openai.com/api/docs/guides/prompt-engineering?api-mode=responses> |
+| `gpt-5.6.md` | GPT-5.6 Sol, Terra, and Luna | <https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.6> |
+| `gpt-5.6-prompting.md` | GPT-5.6 Sol and its family; the prompting guide the GPT-5.6 page names | <https://developers.openai.com/api/docs/guides/prompt-guidance-gpt-5p6.md> |
 | `gpt-6.md` | GPT-6 Astra, GPT-6.1 Sol and Terra, GPT-6 Luna | <https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra> |
 | `gpt-6.2.md` | GPT-6.2 Astra and Sol | <https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra> |
 
-All three documentation sites serve a markdown form of a page at its URL with `.md` appended. For the two OpenAI model guides that form is at `latest-model/gpt-6-astra.md` and `latest-model/gpt-6.2-astra.md`.
+All three documentation sites serve a markdown form of a page at its URL with `.md` appended, with two exceptions at OpenAI. The markdown form of a model page ignores the `?model=` query, so their markdown is at `latest-model/gpt-5.6.md` (not `gpt-5.6-sol.md`), `latest-model/gpt-6-astra.md`, and `latest-model/gpt-6.2-astra.md`. The GPT-5.6 prompting and upgrade guides exist only as markdown: without `.md` their URLs redirect to sections of the GPT-5.6 page, so this file gives them with `.md`, as that page's frontmatter does.
 
-A Claude or GPT model file is named for its family and holds the page for that family's current version; when the vendor ships a successor the file is replaced and this table updated, and the model references in `SKILL.md` (the References table, the Claude table, and the Gemini and GPT notes) need the same check. Three files are exceptions: `claude-opus-4.8.md` is named for its version and kept as the previous Opus generation, `gemini-3.md` is a section of Google's single prompting page, and `gemini-4.md` is a summary.
+A Claude or GPT model file is named for its family and holds the page for that family's current version; when the vendor ships a successor the file is replaced and this table updated, and the model references in `SKILL.md` (the References table, the Claude table, and the Gemini and GPT notes) need the same check. Five files are exceptions: `claude-opus-4.8.md`, `gpt-5.6.md`, and `gpt-5.6-prompting.md` are named for their version and kept as previous generations (GPT-5.6 predates GPT-6 and GPT-6.2), `gemini-3.md` is a section of Google's single prompting page, and `gemini-4.md` is a summary.
 
 ## Why the General Files Are Not Named for the Vendor Alone
 
@@ -43,6 +45,7 @@ The documentation pages and the blog post belong to Anthropic, Google, and OpenA
 | <https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback> | What triggers a `reasoning_extraction` decline and what is still fine to ask for; refusal categories and fallback |
 | <https://platform.claude.com/docs/en/build-with-claude/effort> | Recommended effort levels per Claude model |
 | The migration guide linked from each Claude model file | Request-parameter changes, for example the removal of `temperature`, `top_p`, and `top_k` on Sonnet 5.5 |
+| <https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p6-sol.md> | Moving to GPT-5.6: Chat Completions function tools only at effort `none`, GPT-5.4, mini, and nano routes with effort unset moving from `none` to `medium`, pro mode starting at `medium` effort, and generic "be brief", "be thorough", and "think step by step" lines to drop |
 
 ## Refreshing
 

@@ -39,6 +39,8 @@ mirrors=(
 	"claude-metaprompt.ipynb $cookbook/misc/metaprompt.ipynb"
 	"claude-metaprompt.LICENSE $cookbook/LICENSE"
 	"gpt-general.md $openai/prompt-engineering.md?api-mode=responses"
+	"gpt-5.6.md $openai/latest-model/gpt-5.6.md"
+	"gpt-5.6-prompting.md $openai/prompt-guidance-gpt-5p6.md"
 	"gpt-6.md $openai/latest-model/gpt-6-astra.md"
 	"gpt-6.2.md $openai/latest-model/gpt-6.2-astra.md"
 )
