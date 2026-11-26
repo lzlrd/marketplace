@@ -102,15 +102,40 @@ The crew is a team, not a chain of file hand-offs. What that changes:
   teammates message each other directly (the mailbox) instead of routing everything through
   you. You synthesize; you don't relay every message. Use it for cross-unit wiring, not for
   work one teammate owns alone.
-- **Don't pass a model at spawn time — the agents pin their own.** Each crew agent's frontmatter
-  sets the model for its stage: Planner on `fable[1m]`, Coder and Tester on `opus[1m]`, all three
-  reviewers on `sonnet[1m]`. A per-invocation `model` on the Agent call *overrides*
-  frontmatter, so passing one silently undoes the pin — don't. Recovery is the one case for
-  overriding: a stuck unit may be re-spawned on a more capable model. Effort follows the
-  model. A teammate on your own model with no `effort` of its own (the Coders and Testers
-  when you run on Opus) runs at your session's level; a teammate on another model runs at
-  that model's saved or default level. Only the **Planner** sets one, `effort: max`, because
-  the spec's quality gates the whole run.
+- **Spawn each role on the model and effort the user set for it.** The user sets these in
+  4man's plugin options, so passing them carries out the user's explicit request. On the
+  Agent call, pass a model of `fable`, `opus`, `sonnet` or `haiku` as `model`, and an effort
+  of `low`, `medium`, `high`, `xhigh` or `max` as `effort`. Anything else means the user set
+  nothing there: `default`, an empty value, or, when Step 0 writes the run record, a value
+  still in its `${…}` placeholder form. Pass nothing for that field, and the agent's own
+  definition applies: Planner on `fable[1m]`, Coder and Tester on `opus[1m]`, all three
+  reviewers on `sonnet[1m]`. With no `effort` passed, effort follows the model. A teammate on
+  your own model with no `effort` of its own (by default the Coders and Testers when you run
+  on Opus) runs at your session's level; a teammate on another model runs at that model's
+  saved or default level. Only the **Planner** pins one, `effort: max`, because the spec's
+  quality gates the whole run.
+  A model or effort the user names for a role, in the request or in a steer, wins for this
+  run. Per spawn, `model` takes only those four aliases and `effort` only those five levels.
+  For any other model (a full model ID, Mythos, a `[1m]` variant), say that it cannot be set
+  per spawn rather than pick the nearest alias, which would run the role on a model the user
+  did not choose. Tell them that `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` in the `env` block of
+  their settings remaps an alias, for every agent and session that uses it.
+  Apart from these settings and the user's requests, pass no `model` or `effort`: either one
+  overrides the agent's definition. Recovery is the one exception: a stuck unit may be
+  re-spawned on a more capable model; tell the user when that overrides their setting.
+  Step 0 writes the values below, and any the user named, to the run record's `crew models`
+  line (`setup.md`). From then on that line is the only source: read it before every spawn,
+  and change it only for a steer. A re-read of this file from disk shows bare placeholders,
+  which say nothing about the user's settings. The values as Claude Code filled them in when
+  this skill loaded:
+  - `planner`: model `${user_config.planner_model}`, effort `${user_config.planner_effort}`
+  - `coder`: model `${user_config.coder_model}`, effort `${user_config.coder_effort}`
+  - `tester`: model `${user_config.tester_model}`, effort `${user_config.tester_effort}`
+  - `reviewer`: model `${user_config.reviewer_model}`, effort `${user_config.reviewer_effort}`
+  - `compliance-reviewer`: model `${user_config.compliance_reviewer_model}`, effort
+    `${user_config.compliance_reviewer_effort}`
+  - `correctness-reviewer`: model `${user_config.correctness_reviewer_model}`, effort
+    `${user_config.correctness_reviewer_effort}`
 - **Wait for teammates; don't do their work.** The lead's failure mode is starting to implement
   instead of delegating. Spawn the teammates, let them work, synthesize when they report. Steer
   and check in, but don't race them to it.
@@ -126,8 +151,8 @@ The crew is a team, not a chain of file hand-offs. What that changes:
   it, and nudge the one it names if no reply follows. On a real block, change *something* —
   more context, a more capable model, a smaller unit, or ask the human — then re-spawn or
   reassign. Do not re-run a blocked unit unchanged: the same brief on the same model blocks
-  the same way. A re-spawn after `/resume`, or of the Planner after an empty turn, is not
-  that case.
+  the same way. A re-spawn after `/resume`, or of the Planner or a teammate on Fable after an
+  empty turn (Step 2), is not that case.
 - **Pre-flight the spec once.** Before spawning any Coder, scan `specs.md` for internal
   conflicts — two units that contradict each other or a constraint, or anything the spec
   mandates that the review rubric would treat as a defect (an assertion-free test, a
@@ -143,7 +168,7 @@ The crew is a team, not a chain of file hand-offs. What that changes:
   gets the question, and a small change gets neither.
 - **Sharpen briefs with the prompting skill when available (optional).** If the
   `prompting` plugin is installed, you may pass a teammate's spawn brief through
-  `/prompting`, naming the model that teammate is pinned to, to tighten it — worth it for a
+  `/prompting`, naming the model that teammate will run on, to tighten it — worth it for a
   gnarly unit or a subtle review focus, not for routine spawns. Never block on it; skip when
   it's absent.
 
@@ -154,7 +179,9 @@ A message from the user mid-run reaches you at your next turn. Triage it:
   teammates** with the change. If it invalidates finished work, reopen that unit's task and
   re-brief its teammate. A live human steer wins over the frozen `specs.md`; if it changes the
   plan, update `specs.md` and say so. A steer-driven re-run is not a failure — don't charge it
-  to a unit's retry budget (Step 4).
+  to a unit's retry budget (Step 4). A steer that names a model or effort for a role ("put the
+  reviewers on opus") changes that role on the run record's `crew models` line and applies to
+  the spawns after it; a teammate already working keeps what it started on.
 - **A question** ("how's it going?", "which units are left?") → answer from the task list
   inline; change nothing.
 - **A hard stop** ("stop", "abort") → halt: ask the working teammates to shut down.
@@ -199,16 +226,18 @@ findings to the Planner. Skip for small repos.
 ## Step 2 — Plan (synchronous; the planner then stays on)
 Spawn a **planner** teammate (the `4man:planner` agent type, named `planner`) with the feature
 request verbatim, the two context blocks (1a/1b), and any exploration findings. Planning
-**always** runs through this agent: its definition asks for `effort: max` so the spec comes
-from one deep pass. Never route the planning stage through Workflow/ultracode orchestration
-instead, even when the session has ultracode on: a workflow `agent()` call runs at session
-effort and bypasses that setting. Ultracode, if active, applies to the other stages — not to
+**always** runs through this agent, spawned with the planner's model and effort from the run
+record (by default its definition's `effort: max`, so the spec comes from one deep pass).
+Never route the planning stage through Workflow/ultracode orchestration instead, even when
+the session has ultracode on: a workflow `agent()` call runs at session effort and bypasses
+that setting. Ultracode, if active, applies to the other stages — not to
 replacing the Planner. Planning comes first, so this step is synchronous: wait for it. It
 writes `.pipeline/specs.md`. Confirm the file exists and is non-trivial; re-spawn once if
-not. One exception: a Planner turn that ended with nothing at all may be an unanswered
-usage-credits consent prompt for Fable, which Claude Code drops after five minutes. Tell the
-user and ask before re-spawning. Turn the spec's unit breakdown into the initial **task
-list** — one coding task per unit, each serialized unit depending on the units it must follow.
+not. One exception, which holds for any teammate on Fable (by default only the Planner): a
+turn that ended with nothing at all may be an unanswered usage-credits consent prompt for
+Fable, which Claude Code drops after five minutes. Tell the user and ask before re-spawning.
+Turn the spec's unit breakdown into the initial **task list** — one coding task per unit, each
+serialized unit depending on the units it must follow.
 
 Keep the planner teammate **around** after it writes the spec: the Coders and Testers may message
 it directly (the mailbox) to resolve a spec question at its source, instead of routing every

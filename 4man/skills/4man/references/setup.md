@@ -88,6 +88,7 @@ working mode: in-place | PR
 working branch: <name>
 default branch: <name>
 build mode: new-project | feature-dev
+crew models: <each of the six roles with the model and effort to pass at spawn: an alias or level marked (config) or (request), or default to pass nothing>
 start snapshot: <tree id>
 staged snapshot: <tree id>
 snapshot commit: <the commit HEAD named when the snapshots were taken>
@@ -97,8 +98,15 @@ security pass: not asked
 units: <only without the Task tools: one line per unit with owner, state, retries>
 ```
 
+Write the `crew models` line from the values the skill body lists in its coordination
+section as they read when the skill loaded, with a model or effort the user named in the
+request in place of the configured one. A value still in placeholder form there was never
+set: record `default`. A re-read of the skill file shows only placeholders, so from here on
+this line is the only source of those values: read it back before every spawn.
+
 Keep it current: the pre-flight answer goes on the `security pass` line, a path the user
-puts in scope at pre-flight goes on the `in scope` line, and without the
+puts in scope at pre-flight goes on the `in scope` line, a steer that names a model or effort
+for a role changes that role on the `crew models` line, marked (request), and without the
 Task tools the `units` lines change as units do. Never put the style profile or the
 development preferences in it.
 
@@ -197,10 +205,13 @@ After a compaction or a `/resume`, or when a `continue` reply arrives, do not wo
 memory.
 1. Re-read the skill file (the skill body gives its path; a compaction can cut off its last
    steps), this file, and `.pipeline/run.md`. Read raw, the skill file shows
-   `${CLAUDE_PLUGIN_ROOT}` unexpanded: it is the plugin directory that holds `skills/`.
-2. Take the start commit, review base, modes, branch, start and staged snapshots, and snapshot
-   commit from the record. Do not redo the five items above. Only a `continue` retakes the
-   snapshots.
+   `${CLAUDE_PLUGIN_ROOT}` unexpanded: it is the plugin directory that holds `skills/`. It
+   shows the crew's model and effort settings only as placeholders, too: those are on the
+   record's `crew models` line, which a re-read never changes.
+2. Take the start commit, review base, modes, branch, crew models, start and staged snapshots,
+   and snapshot commit from the record. A record with no `crew models` line comes from an
+   older 4man: pass no model or effort for that run. Do not redo the five items above. Only a
+   `continue` retakes the snapshots.
 3. Rebuild the two context blocks (Step 1) if they are no longer in your context: they are
    never on disk.
 4. After a `/resume` the teammates are gone: spawn a new one for each task not marked done.

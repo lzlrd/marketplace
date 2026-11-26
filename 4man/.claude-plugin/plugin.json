@@ -1,10 +1,96 @@
 {
   "name": "4man",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "A four-role dev crew — Planner, parallel Coders & Testers, and a fan-out Reviewer — that builds and reviews features in the requestor's own style, run as a Claude Code agent team whose teammates coordinate through the shared task list and mailbox. Auto-engages during feature development via the '4man' skill; also exposes /4man:code-review. Needs the experimental agent-teams feature (CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS) and works best with the Task tools (CLAUDE_CODE_ENABLE_TODO_TOOLS); works on your current branch, or raises a PR when shipping a new feature to an already-hosted repo.",
   "author": { "name": "Diab Neiroukh", "url": "https://github.com/lzlrd" },
   "license": "PolyForm-Noncommercial-1.0.0",
   "homepage": "https://github.com/lzlrd/marketplace/tree/master/4man",
   "repository": "https://github.com/lzlrd/marketplace",
-  "keywords": ["agents", "pipeline", "parallel", "code-review", "security", "optional-integrations"]
+  "keywords": ["agents", "pipeline", "parallel", "code-review", "security", "optional-integrations"],
+  "userConfig": {
+    "planner_model": {
+      "type": "string",
+      "title": "4man planner model",
+      "description": "Model for the planner. default keeps its pinned fable[1m].",
+      "options": ["default", "fable", "opus", "sonnet", "haiku"],
+      "default": "default"
+    },
+    "planner_effort": {
+      "type": "string",
+      "title": "4man planner effort",
+      "description": "Reasoning effort for the planner. default keeps its pinned max.",
+      "options": ["default", "low", "medium", "high", "xhigh", "max"],
+      "default": "default"
+    },
+    "coder_model": {
+      "type": "string",
+      "title": "4man coder model",
+      "description": "Model for the coders. default keeps their pinned opus[1m].",
+      "options": ["default", "fable", "opus", "sonnet", "haiku"],
+      "default": "default"
+    },
+    "coder_effort": {
+      "type": "string",
+      "title": "4man coder effort",
+      "description": "Reasoning effort for the coders. default leaves it to Claude Code: your session's level on your session's model, else that model's own level.",
+      "options": ["default", "low", "medium", "high", "xhigh", "max"],
+      "default": "default"
+    },
+    "tester_model": {
+      "type": "string",
+      "title": "4man tester model",
+      "description": "Model for the testers. default keeps their pinned opus[1m].",
+      "options": ["default", "fable", "opus", "sonnet", "haiku"],
+      "default": "default"
+    },
+    "tester_effort": {
+      "type": "string",
+      "title": "4man tester effort",
+      "description": "Reasoning effort for the testers. default leaves it to Claude Code: your session's level on your session's model, else that model's own level.",
+      "options": ["default", "low", "medium", "high", "xhigh", "max"],
+      "default": "default"
+    },
+    "reviewer_model": {
+      "type": "string",
+      "title": "4man reviewer model",
+      "description": "Model for the lead reviewer, in a crew run and in /4man:code-review. default keeps its pinned sonnet[1m].",
+      "options": ["default", "fable", "opus", "sonnet", "haiku"],
+      "default": "default"
+    },
+    "reviewer_effort": {
+      "type": "string",
+      "title": "4man reviewer effort",
+      "description": "Reasoning effort for the lead reviewer. default leaves it to Claude Code: your session's level on your session's model, else that model's own level.",
+      "options": ["default", "low", "medium", "high", "xhigh", "max"],
+      "default": "default"
+    },
+    "compliance_reviewer_model": {
+      "type": "string",
+      "title": "4man compliance reviewer model",
+      "description": "Model for the CLAUDE.md-compliance reviewer. default keeps its pinned sonnet[1m].",
+      "options": ["default", "fable", "opus", "sonnet", "haiku"],
+      "default": "default"
+    },
+    "compliance_reviewer_effort": {
+      "type": "string",
+      "title": "4man compliance reviewer effort",
+      "description": "Reasoning effort for the CLAUDE.md-compliance reviewer. default leaves it to Claude Code: your session's level on your session's model, else that model's own level.",
+      "options": ["default", "low", "medium", "high", "xhigh", "max"],
+      "default": "default"
+    },
+    "correctness_reviewer_model": {
+      "type": "string",
+      "title": "4man correctness reviewer model",
+      "description": "Model for the correctness reviewer. default keeps its pinned sonnet[1m].",
+      "options": ["default", "fable", "opus", "sonnet", "haiku"],
+      "default": "default"
+    },
+    "correctness_reviewer_effort": {
+      "type": "string",
+      "title": "4man correctness reviewer effort",
+      "description": "Reasoning effort for the correctness reviewer. default leaves it to Claude Code: your session's level on your session's model, else that model's own level.",
+      "options": ["default", "low", "medium", "high", "xhigh", "max"],
+      "default": "default"
+    }
+  }
 }

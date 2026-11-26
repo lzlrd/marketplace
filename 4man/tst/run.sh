@@ -3,7 +3,8 @@
 # 4man tests: run the git recipes the skill and /4man:code-review give, taken word for word from the
 # plugin's own text where they are commands, in scratch repositories. Each section runs the recipe
 # the instructions used to give and asserts its bad result, then the one they give now and asserts
-# the good one.
+# the good one. Section L reads no git: it checks the model and effort options against the agents
+# and the text that spawns them.
 
 # Every repository lives in a scratch directory with HOME, XDG_STATE_HOME and git's global and
 # system config pointed away from the real ones, so nothing outside it is read or written.
@@ -461,6 +462,49 @@ if command -v zsh >/dev/null 2>&1; then
 else
   ok "zsh not installed: skipped"
 fi
+
+# L. Claude Code substitutes ${user_config.KEY} in skill and command text but not in agent
+# frontmatter, where it reached the API as a literal model name. So each agent's two options must
+# be declared and read by the text that spawns it, and the spawn call takes only these values.
+say "L. Every agent has a model and an effort option, read where it is spawned"
+MANIFEST="$PLUGIN/.claude-plugin/plugin.json"
+SKILL="$PLUGIN/skills/4man/SKILL.md"
+option() { awk -v k="\"$1\": {" 'index($0, k) { f = 1 } f { print } f && /^ *},?$/ { exit }' "$MANIFEST"; }
+MODELS='"options": ["default", "fable", "opus", "sonnet", "haiku"]'
+EFFORTS='"options": ["default", "low", "medium", "high", "xhigh", "max"]'
+for f in "$PLUGIN"/agents/*.md; do
+  a="$(basename "$f" .md | tr - _)"
+  for k in model effort; do
+    key="${a}_$k"
+    if [ "$k" = model ]; then want="$MODELS"; else want="$EFFORTS"; fi
+    o="$(option "$key")"
+    case "$o" in
+      "") bad "plugin.json declares no $key" ;;
+      *"$want"*'"default": "default"'*) ok "plugin.json: $key takes the spawn call's values, default \"default\"" ;;
+      *) bad "plugin.json: $key lacks [$want] or the default \"default\"" ;;
+    esac
+    if grep -qF "\${user_config.$key}" "$SKILL"; then ok "SKILL.md reads $key"; else bad "SKILL.md never reads \${user_config.$key}"; fi
+    case "$a" in *reviewer)
+      if grep -qF "\${user_config.$key}" "$CR"; then ok "code-review.md reads $key"; else bad "code-review.md never reads \${user_config.$key}"; fi ;;
+    esac
+  done
+  fm="$(awk 'NR == 1 && /^---$/ { f = 1; next } f && /^---$/ { exit } f' "$f")"
+  case "$fm" in
+    *'${user_config.'*) bad "$(basename "$f"): frontmatter uses a plugin option, which Claude Code does not substitute" ;;
+    *) ok "$(basename "$f"): frontmatter is static" ;;
+  esac
+done
+for p in $(cat "$SKILL" "$CR" "$SETUP" "$SEC" "$PLUGIN"/agents/*.md | grep -o '\${user_config\.[A-Za-z0-9_]*}' | sort -u); do
+  key="${p#'${user_config.'}"; key="${key%'}'}"
+  if [ -n "$(option "$key")" ]; then ok "$p names a declared option"; else bad "$p names no option in plugin.json"; fi
+done
+# Claude Code matches /\$\{user_config\.([^}]+)\}/, which runs across spaces and lines: a bare
+# "${user_config." in the text would swallow the next real placeholder and leave it unfilled.
+for f in "$SKILL" "$CR" "$SETUP" "$SEC" "$PLUGIN"/agents/*.md; do
+  all="$(grep -o '\${user_config\.' "$f" | wc -l | tr -d ' ')"
+  whole="$(grep -o '\${user_config\.[A-Za-z0-9_]*}' "$f" | wc -l | tr -d ' ')"
+  expect "$(basename "$f"): every \${user_config. starts a whole placeholder" "$all" "$whole"
+done
 
 if [ "$fail" -eq 0 ]; then printf '\nall tests passed\n'; else printf '\nTESTS FAILED\n'; fi
 exit "$fail"

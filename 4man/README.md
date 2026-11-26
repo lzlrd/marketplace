@@ -47,7 +47,8 @@ Opus 4.7, Sonnet 4.6, and Haiku 4.5. Set both in settings, not as a shell export
 variable does not reach teammates in split panes.
 
 4man needs an interactive session (not `claude -p` or the Agent SDK) on Claude Code 2.1.288
-or later, the first release in which a plugin's agent definitions apply to teammates. Claude
+or later, the first release in which a plugin's agent definitions apply to teammates; setting
+an effort under [Models and Effort](#models-and-effort) needs 2.1.292. Claude
 Code documents the messaging tool and the planner's effort setting for in-process teammates
 only, the default display mode. If hand-offs stall in split panes (`teammateMode` set to tmux
 or iTerm2), run the crew in-process. Agent teams are
@@ -276,9 +277,10 @@ and it paraphrases or holds back any finding that quotes your private instructio
 
 ## Models and Effort
 
-Each agent pins its own model in frontmatter, matched to what its stage needs:
+Each agent pins its own model in frontmatter, matched to what its stage needs. You can change
+any of them without editing the plugin; see [Configure Them](#configure-them).
 
-| Agent | Model | Why |
+| Agent | Pinned model | Why |
 | --- | --- | --- |
 | `planner` | `fable[1m]` | The spec gates the whole run: deepest model, plus `effort: max` |
 | `coder`, `tester` | `opus[1m]` | Implementation and its proof are the hard part |
@@ -295,15 +297,66 @@ reviewer files there.
 The planner is the costly stage: Fable at maximum effort. On some plans Fable bills to usage
 credits and asks for consent once. In a teammate's session that prompt expires after five
 minutes and the planner's turn ends with no spec, so accept it in a Fable session of your own
-beforehand. To plan on another model, edit `model` in `agents/planner.md`.
+beforehand. To plan on another model, set `planner_model` (below).
 
-Reasoning effort follows the model. A teammate on the same model as your session (the coders and
-testers when you run Opus) runs at your session's level. A teammate on another model runs at that
-model's own saved or default level (`medium` unless you have set one for it with `/effort`); the
-reviewers are in that group unless you run Sonnet. Only the planner sets its own, `effort: max` in
-`agents/planner.md`, which Claude Code applies to in-process teammates. A per-invocation `model`
-on the spawn call overrides frontmatter; the crew does that only to re-spawn a stuck unit on a
-more capable model.
+Left at `default`, reasoning effort follows the model. A teammate on the same model as your
+session (the coders and testers when you run Opus) runs at your session's level. A teammate on
+another model runs at that model's own saved or default level (`medium` unless you have set one
+for it with `/effort`); the reviewers are in that group unless you run Sonnet. Only the planner
+sets its own, `effort: max` in `agents/planner.md`, which Claude Code applies to in-process
+teammates.
+
+### Configure Them
+
+Each agent has two plugin options, a model and an effort. Claude Code asks for them when you
+install or turn on the plugin in `/plugin`; pick `default` to keep an agent's pin. Change them
+later with `/plugin configure 4man@lzlrd` or in `/config`, where they are rows such as
+**4man planner model** and **4man planner effort**. `/plugin update` does not ask, and
+`claude plugin install` in your shell only lists them as not set (pass `--config KEY=VALUE` to
+set them there).
+
+| Option | Values |
+| --- | --- |
+| `planner_model`, `coder_model`, `tester_model`, `reviewer_model`, `compliance_reviewer_model`, `correctness_reviewer_model` | `default`, `fable`, `opus`, `sonnet`, `haiku` |
+| `planner_effort`, `coder_effort`, `tester_effort`, `reviewer_effort`, `compliance_reviewer_effort`, `correctness_reviewer_effort` | `default`, `low`, `medium`, `high`, `xhigh`, `max` |
+
+`default` keeps the agent's pin from the table above. Claude Code saves the values in your user
+settings, where you can also set them directly:
+
+```json
+{
+  "pluginConfigs": {
+    "4man@lzlrd": {
+      "options": { "planner_model": "opus", "planner_effort": "high", "reviewer_model": "haiku" }
+    }
+  }
+}
+```
+
+The lead passes each value as the `model` or `effort` of the call that spawns that agent, which
+overrides the frontmatter pin; `/4man:code-review` does the same for its three reviewers. A crew
+run reads the values when it starts and writes them into `.pipeline/run.md`, so a change made
+mid-run applies from the next run. To change one role for a single run, say so in the request
+("plan on Opus at high effort") or in a steer: that wins over the config for that run. The crew
+still re-spawns a stuck unit on a more capable model when it needs to.
+
+Limits, all set by Claude Code:
+
+- **Aliases only.** The spawn call takes `fable`, `opus`, `sonnet`, or `haiku`: no full model ID
+  and no `[1m]` suffix (which changes nothing on the Anthropic API). To run a role on a model no
+  alias names, point the alias at it in your settings, for example
+  `"env": { "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-mythos-5-2" }`. That moves the alias for every
+  session on the machine, not just 4man.
+- **Not in agent frontmatter.** Claude Code substitutes plugin options in skill and command text
+  but not in an agent's `model:` or `effort:` line, so the pins stay fixed and the lead applies
+  the options at spawn.
+- **User-wide.** Claude Code reads plugin options from user (and managed or `--settings`)
+  settings, not from project settings, so there is no per-repository value.
+- **Environment variables win.** `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` makes Claude Code ignore both
+  the pinned models and the model options, `CLAUDE_CODE_EFFORT_LEVEL` overrides every effort, and a
+  `maxEffortLevel` setting caps it.
+- **Versions.** `options` lists need Claude Code 2.1.271 or later (older releases cannot load the
+  plugin), and an effort on the spawn call needs 2.1.292.
 
 ## Tests
 
@@ -314,4 +367,6 @@ bash 4man/tst/run.sh
 ```
 
 They run the git recipes the skill and `/4man:code-review` give, read from the plugin's own text, in
-scratch repositories under `$TMPDIR`, and need only bash and git 2.31 or newer.
+scratch repositories under `$TMPDIR`, and need only bash and git 2.31 or newer. The last section
+checks that every agent has its model and effort options and that the text which spawns it reads
+them.

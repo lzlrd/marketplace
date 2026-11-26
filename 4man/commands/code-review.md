@@ -92,9 +92,27 @@ ask the user to check the PR out.
 ## Review — three teammates
 Spawn `reviewer` (**4man:reviewer**) first, so that its name exists when the other two
 start, then `compliance-reviewer` (**4man:compliance-reviewer**) and `correctness-reviewer`
-(**4man:correctness-reviewer**); all three work in parallel on the resolved diff. Teammates
-cannot spawn teammates, and a teammate's closing text reaches only you, so every hand-off is
-a message:
+(**4man:correctness-reviewer**); all three work in parallel on the resolved diff. Spawn each
+on the model and effort the user set for it in 4man's plugin options, as Claude Code filled
+them in here:
+- `reviewer`: model `${user_config.reviewer_model}`, effort `${user_config.reviewer_effort}`
+- `compliance-reviewer`: model `${user_config.compliance_reviewer_model}`, effort
+  `${user_config.compliance_reviewer_effort}`
+- `correctness-reviewer`: model `${user_config.correctness_reviewer_model}`, effort
+  `${user_config.correctness_reviewer_effort}`
+
+On the Agent call, pass a model of `fable`, `opus`, `sonnet` or `haiku` as `model` and an
+effort of `low`, `medium`, `high`, `xhigh` or `max` as `effort`. Pass nothing for a field
+that holds anything else (`default`, an empty value, or a value still in its `${…}`
+placeholder form, which the user never set): with no model the reviewer keeps its own
+`sonnet[1m]`, and with no effort it runs at its model's usual effort. A model or effort the
+user names for a reviewer wins. For a model outside those four aliases (a full model ID,
+Mythos, a `[1m]` variant), say that it cannot be set per spawn, and tell the user that
+`ANTHROPIC_DEFAULT_<ALIAS>_MODEL` in the `env` block of their settings remaps an alias, for
+every agent and session that uses it.
+
+Teammates cannot spawn teammates, and a teammate's closing text reaches only you, so every
+hand-off is a message:
 - Give all three the command that prints the target (`git diff HEAD`, `git diff --cached`,
   `git diff`, or `git diff <base>...<head>`), not a description of it. For any target whose
   head is not the checked-out HEAD (a PR, a branch, or a range ending elsewhere), give them
