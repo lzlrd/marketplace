@@ -86,6 +86,12 @@
       "source": "./skill-rigor",
       "description": "Quality gate for Claude Code skill authoring: whenever a skill is created or edited, the work runs at maximum reasoning effort — via a bundled max-effort agent inheriting the session's model when the session runs lower — and is cross-checked against the skill-creator and skill-development skills when installed. Auto-engages on any SKILL.md work.",
       "category": "workflow"
+    },
+    {
+      "name": "injection-scan",
+      "source": "./injection-scan",
+      "description": "Checks every file you hand Claude (uploads, attachments, @-mentions, dragged or typed paths, and downloads or connector attachments it fetches for you) for hidden instructions before acting on it, leaving the project's own files alone. A bundled scanner pulls out all the text and marks what a reader would not see; read-only Sonnet 5.5 sub-agents judge the files in parallel, one per file. Likely injections pause the task for your call. A prompt hook catches files named in a prompt; the skill also exports to Claude Desktop and claude.ai, where it reviews files one at a time. Needs python3; pypdf and Pillow widen the scan.",
+      "category": "security"
     }
   ]
 }
