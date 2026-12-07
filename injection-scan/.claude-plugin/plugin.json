@@ -1,0 +1,10 @@
+{
+  "name": "injection-scan",
+  "version": "1.0.0",
+  "description": "Checks every file you hand Claude (uploads, attachments, @-mentions, dragged or typed paths, downloads and connector attachments you ask it to fetch) for hidden instructions before it acts on them, and leaves the files of the project it is working in alone. A bundled scanner pulls out all the text, marks what a reader would not see (white or tiny text, invisible Unicode, hidden Office runs, sheets and slides, PDF layers, HTML hidden by CSS, image metadata), and read-only sub-agents judge the files in parallel, one per file (small files share one past ten files). Likely injections pause the task for your call. A prompt hook makes the scan reliable for files named in a prompt. The same skill exports to Claude Desktop and claude.ai, where it reviews files one at a time without sub-agents.",
+  "author": { "name": "Diab Neiroukh", "url": "https://github.com/lzlrd" },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "homepage": "https://github.com/lzlrd/marketplace/tree/master/injection-scan",
+  "repository": "https://github.com/lzlrd/marketplace",
+  "keywords": ["injection-scan", "prompt-injection", "security", "hidden-text", "uploads", "attachments", "subagents", "pdf", "docx"]
+}
