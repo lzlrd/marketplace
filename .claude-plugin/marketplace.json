@@ -92,6 +92,12 @@
       "source": "./injection-scan",
       "description": "Checks every file you hand Claude (uploads, attachments, @-mentions, dragged or typed paths, and downloads or connector attachments it fetches for you) for hidden instructions before acting on it, leaving the project's own files alone. A bundled scanner pulls out all the text and marks what a reader would not see; read-only Sonnet 5.5 sub-agents judge the files in parallel, one per file. Likely injections pause the task for your call. A prompt hook catches files named in a prompt; the skill also exports to Claude Desktop and claude.ai, where it reviews files one at a time. Needs python3; pypdf and Pillow widen the scan.",
       "category": "security"
+    },
+    {
+      "name": "counsel",
+      "source": "./counsel",
+      "description": "A reviewer for Claude's work mid-task, replacing Claude Code's built-in Advisor, which turns off in January 2027. /counsel sets who reviews, from each provider's live model list: Claude, Codex or Antigravity. Claude is told to ask it once it has looked around, when stuck, and before calling long work done; /counsel ask asks it on demand. The advice is readable, each reply shows the model, tokens and time, and a failed or slow reviewer falls back to a Claude model without ending the turn. Main conversation only unless you allow subagents. Other settings are in /config. Needs Claude Code 2.1.352 or later, and the codex or agy program for those reviewers.",
+      "category": "workflow"
     }
   ]
 }
