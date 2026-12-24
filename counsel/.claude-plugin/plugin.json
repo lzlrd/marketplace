@@ -1,0 +1,61 @@
+{
+  "name": "counsel",
+  "version": "1.0.0",
+  "description": "A reviewer for Claude's work mid-task, replacing Claude Code's built-in Advisor, which turns off in January 2027. Run /counsel to choose who reviews, from each provider's live model list: Claude, Codex or Antigravity. Claude is told to ask it once it has looked around, when stuck, and before calling long work done; you can ask it too. The advice is readable, and each reply shows the model, tokens and time, plus the estimated cost of a Claude reviewer. A failed or slow reviewer falls back to a Claude model and never ends the turn.",
+  "author": { "name": "Diab Neiroukh", "url": "https://github.com/lzlrd" },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "homepage": "https://github.com/lzlrd/marketplace/tree/master/counsel",
+  "repository": "https://github.com/lzlrd/marketplace",
+  "keywords": ["counsel", "advisor", "second-opinion", "review", "codex", "antigravity", "claude-code-mod"],
+  "network": { "hosts": ["api.anthropic.com"] },
+  "userConfig": {
+    "model": {
+      "type": "string",
+      "title": "Counsel model",
+      "description": "Who reviews. /counsel is the easier way to choose, and its choice holds until this value changes. Takes session (the conversation's own model, read from its prompt cache), an alias such as opus, a full model id, codex/<model> or agy/<model>.",
+      "default": "session"
+    },
+    "fallback_model": {
+      "type": "string",
+      "title": "Counsel fallback model",
+      "description": "The Claude model asked when the first reviewer fails or runs out of time. An alias, a full model id, or none.",
+      "default": "opus"
+    },
+    "effort": {
+      "type": "string",
+      "title": "Counsel effort",
+      "description": "How hard the reviewer thinks. A review read from the session's prompt cache runs at the session's own effort instead, and a model without this level gets its nearest one.",
+      "options": ["low", "medium", "high", "xhigh", "max"],
+      "default": "high"
+    },
+    "max_output_tokens": {
+      "type": "number",
+      "title": "Counsel output limit",
+      "description": "The most tokens one Claude reply may use, thinking included. Too low a limit returns an empty reply. Codex and Antigravity set their own.",
+      "default": 32000,
+      "min": 4000,
+      "max": 64000
+    },
+    "timeout_seconds": {
+      "type": "number",
+      "title": "Counsel timeout",
+      "description": "Seconds to wait for each model before moving on to the fallback.",
+      "default": 300,
+      "min": 30,
+      "max": 590
+    },
+    "max_asks": {
+      "type": "number",
+      "title": "Counsel asks per session",
+      "description": "How many times Claude may ask in one session. 0 removes the limit. Your own /counsel ask questions always go through.",
+      "default": 10,
+      "min": 0
+    },
+    "subagents": {
+      "type": "boolean",
+      "title": "Counsel in subagents",
+      "description": "Lets subagents ask too. Each one sends its own conversation, so a large fan-out multiplies the cost.",
+      "default": false
+    }
+  }
+}
