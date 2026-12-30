@@ -1,4 +1,4 @@
-## Gemini 3  {% id="gemini-3" %}
+## Gemini 3 {#gemini-3}
 
 [Gemini 3 models](/docs/models#gemini-3) are designed for advanced
 reasoning and instruction following.
@@ -6,7 +6,7 @@ They respond best to prompts that are direct, well-structured, and clearly
 define the task and any constraints. The following practices are recommended for
 optimal results with Gemini 3:
 
-### Core prompting principles  {% id="core-prompting-principles" %}
+### Core prompting principles {#core-prompting-principles}
 
 *   **Be precise and direct:** State your goal clearly and concisely. Avoid
     unnecessary or overly persuasive language.
@@ -39,7 +39,7 @@ optimal results with Gemini 3:
     information above..."
 
 
-### Gemini 3 Flash strategies  {% id="gemini-3-flash-strategies" %}
+### Gemini 3 Flash strategies {#gemini-3-flash-strategies}
 
 *   **Current day accuracy:** Add the following clause to the system
     instructions to help the model pay attention to the current day being in
@@ -77,9 +77,9 @@ optimal results with Gemini 3:
     ```
 
 
-### Enhancing reasoning and planning  {% id="enhancing-reasoning-and-planning" %}
+### Enhancing reasoning and planning {#enhancing-reasoning-and-planning}
 
-Gemini 2.5 and 3 series models automatically generate internal "thinking" text
+Gemini 3 and 4 series models automatically generate internal "thinking" text
 to improve reasoning performance. As such, it's generally not necessary to have
 the model outline, plan, or detail reasoning steps in the returned response
 itself. For problems that require heavy reasoning, simple requests like "Think
@@ -89,7 +89,7 @@ extra thinking tokens.
 See the [Gemini thinking](/docs/thinking) documentation for more
 detail.
 
-### Structured prompting examples  {% id="structured-prompting-examples" %}
+### Structured prompting examples {#structured-prompting-examples}
 
 Using tags or Markdown helps the model distinguish between instructions,
 context, and tasks.
@@ -129,7 +129,7 @@ You are a senior solution architect.
 Return a single code block.
 ```
 
-### Example template combining best practices  {% id="example-template-combining-best-practices" %}
+### Example template combining best practices {#example-template-combining-best-practices}
 
 This template captures the core principles for prompting with Gemini 3. Always
 make sure to iterate and modify for your specific use case.

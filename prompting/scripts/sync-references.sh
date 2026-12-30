@@ -31,7 +31,8 @@ check=0
 mirrors=(
 	"claude-general.md $anthropic/claude-prompting-best-practices.md"
 	"claude-fable.md $anthropic/prompting-claude-fable-5-2.md"
-	"claude-opus.md $anthropic/prompting-claude-opus-5-5.md"
+	"claude-opus.md $anthropic/prompting-claude-opus-5-6.md"
+	"claude-opus-5.5.md $anthropic/prompting-claude-opus-5-5.md"
 	"claude-sonnet.md $anthropic/prompting-claude-sonnet-5-5.md"
 	"claude-haiku.md $anthropic/prompting-claude-haiku-5-5.md"
 	"claude-opus-4.8.md $anthropic/prompting-claude-opus-4-8.md"

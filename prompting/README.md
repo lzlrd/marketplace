@@ -76,7 +76,8 @@ which has a separate prompting guide.
 | --- | --- |
 | `claude-general.md` | Anthropic's prompting best practices, for all current Claude models |
 | `claude-fable.md` | Claude Fable 5.2 and Mythos 5.2 |
-| `claude-opus.md` | Claude Opus 5.5 |
+| `claude-opus.md` | Claude Opus 5.6 |
+| `claude-opus-5.5.md` | Claude Opus 5.5 |
 | `claude-sonnet.md` | Claude Sonnet 5.5 |
 | `claude-haiku.md` | Claude Haiku 5.5 |
 | `claude-opus-4.8.md` | Claude Opus 4.8 |
@@ -93,9 +94,10 @@ which has a separate prompting guide.
 
 Every file is an unedited copy of its page, or an unedited section of one, with one exception:
 Google's Gemini 4 guide has no downloadable form, so `gemini-4.md` is a summary. A model file is
-named for its family and holds the current version's page, except Opus 4.8 and GPT-5.6, which are
-kept as previous generations and named for their version. `references/SOURCES.md` records each URL
-and fetch date.
+named for its family, except Opus 5.5, Opus 4.8 and GPT-5.6, which are kept as previous generations
+and named for their version. Claude Sonnet 5.6 and GPT-6.3 have no file yet, so a prompt for either
+comes from the vendor's general guide alone, and the skill says so. `references/SOURCES.md` records
+each URL and fetch date.
 
 The pages belong to Anthropic, Google and OpenAI and are not covered by this repository's
 licence. The notebook is MIT, with its notice kept beside it.
@@ -128,6 +130,7 @@ prompting/
         ├── claude-general.md
         ├── claude-fable.md
         ├── claude-opus.md
+        ├── claude-opus-5.5.md
         ├── claude-sonnet.md
         ├── claude-haiku.md
         ├── claude-opus-4.8.md
