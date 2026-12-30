@@ -185,9 +185,9 @@ describe('when a try fails', () => {
 		expect(await command($, 'ask Good plan?')).toContain('Counsel: ');
 	});
 
-	test('a reply cut off at the limit says so', { options: { model: 'sonnet', max_output_tokens: 4000 } }, async ($: any, on: any) => {
-		world(on, [{ ...answered('Go'), usage: { ...USAGE, output_tokens: 4000 } }]);
-		expect(await ask($)).toContain('Cut off at the output limit of 4000 tokens.');
+	test('a reply cut off at the limit says so', NAMED, async ($: any, on: any) => {
+		world(on, [{ ...answered('Go'), usage: { ...USAGE, output_tokens: 64_000 } }]);
+		expect(await ask($)).toContain('Cut off at the output limit of 64000 tokens.');
 	});
 });
 

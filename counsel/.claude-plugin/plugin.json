@@ -1,6 +1,6 @@
 {
   "name": "counsel",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A reviewer for Claude's work mid-task, replacing Claude Code's built-in Advisor, which turns off in January 2027. Run /counsel to choose who reviews, from each provider's live model list: Claude, Codex or Antigravity. Claude is told to ask it once it has looked around, when stuck, and before calling long work done; you can ask it too. The advice is readable, and each reply shows the model, tokens and time, plus the estimated cost of a Claude reviewer. A failed or slow reviewer falls back to a Claude model and never ends the turn.",
   "author": { "name": "Diab Neiroukh", "url": "https://github.com/lzlrd" },
   "license": "PolyForm-Noncommercial-1.0.0",
@@ -27,14 +27,6 @@
       "description": "How hard the reviewer thinks. A review read from the session's prompt cache runs at the session's own effort instead, and a model without this level gets its nearest one.",
       "options": ["low", "medium", "high", "xhigh", "max"],
       "default": "high"
-    },
-    "max_output_tokens": {
-      "type": "number",
-      "title": "Counsel output limit",
-      "description": "The most tokens one Claude reply may use, thinking included. Too low a limit returns an empty reply. Codex and Antigravity set their own.",
-      "default": 32000,
-      "min": 4000,
-      "max": 64000
     },
     "timeout_seconds": {
       "type": "number",

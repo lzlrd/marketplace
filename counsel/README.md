@@ -93,7 +93,7 @@ other two would get round that list.
 | Runs in every subagent | Main conversation only, unless you allow subagents |
 | Advice can come back encrypted, so you can't read it | Plain text in the tool result and the transcript |
 | Cost shown only in the session totals | Every reply ends with its model, tokens, cache share, time and, for Claude, estimated cost |
-| No setting to cap calls or output | A limit on asks per session, and settings for effort, output length and waiting time |
+| No setting to cap calls | A limit on asks per session, and settings for effort and waiting time |
 | A rate limit, timeout or overload means no advice, and a stalled call can end the turn | One automatic try on the fallback model, then an error that tells Claude to carry on |
 | A server-side tool. Renaming the session during a call can break the conversation for good | An ordinary tool call and result |
 | You ask for a review by telling Claude to | The same, or `/counsel ask <question>` without a turn of Claude's |
@@ -112,7 +112,6 @@ They are rows in `/config`, and live under `pluginConfigs["counsel@lzlrd"].optio
 | `model` | `session` | The reviewer, if you would rather set it here than with `/counsel`: `session`, an alias, a full model id, `codex/<model>` or `agy/<model>`. The name isn't checked until the first ask. |
 | `fallback_model` | `opus` | The Claude model asked when the first reviewer fails. `none` turns it off. |
 | `effort` | `high` | How hard the reviewer thinks. A cached review runs at the session's effort instead. A Codex or Antigravity model without this level gets its nearest one. |
-| `max_output_tokens` | `32000` | The most one Claude reply may use, thinking included. The others set their own. |
 | `timeout_seconds` | `300` | How long to wait for each model. |
 | `max_asks` | `10` | How often Claude may ask per session. `0` removes the limit. Your own asks count towards it but are never refused. |
 | `subagents` | `false` | Lets subagents ask too. |

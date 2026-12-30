@@ -51,6 +51,9 @@ const CLOSING = 'Based on the conversation above, give your review in under 400 
 // Codex compacts what goes over about 245k tokens, and Antigravity reads a long prompt again with each part.
 const MAX_OUTSIDE_CHARS = 800_000;
 
+// The most `$.model.complete` allows: thinking counts towards it, and left out it is 1,024.
+const MAX_TOKENS = 64_000;
+
 type Ask = { question: string; callId?: string; agentId?: string; signal: AbortSignal };
 type Try = { model: string; how: string; isOutside?: true; send: () => Promise<ModelCompleteResult> };
 type Told = { advice: string } | { failure: string };
@@ -70,7 +73,6 @@ function readSettings(options: PluginOptions) {
 		reviewer: text(options.model, 'session'),
 		fallback: text(options.fallback_model, 'opus'),
 		effort: text(options.effort, 'high') as ModelCompleteRequest['effort'],
-		maxTokens: number(options.max_output_tokens, 32_000),
 		seconds: number(options.timeout_seconds, 300),
 		maxAsks: number(options.max_asks, 10),
 		subagents: options.subagents === true,
@@ -115,9 +117,9 @@ async function tallyOf($: EngineInterface): Promise<Tally> {
 }
 
 // Left without a model or an effort, this continues the conversation's own last request, so its prompt cache is read.
-async function askCached($: EngineInterface, { question, agentId, signal }: Ask, rows: readonly Row[], { maxTokens, seconds }: Settings) {
+async function askCached($: EngineInterface, { question, agentId, signal }: Ask, rows: readonly Row[], { seconds }: Settings) {
 	const prompt = `${PAUSE}\n\n<latest>\n${latest(rows)}\n</latest>\n\n<question>\n${quote(question)}\n</question>\n\n${CLOSING}`;
-	return $.model.complete({ from: { agentId }, prompt, maxTokens, timeoutMs: seconds * 1000 } as ModelCompleteRequest, { signal });
+	return $.model.complete({ from: { agentId }, prompt, maxTokens: MAX_TOKENS, timeoutMs: seconds * 1000 } as ModelCompleteRequest, { signal });
 }
 
 function quoted(rows: readonly Row[], question: string, maxChars?: number): Block[] {
@@ -125,9 +127,9 @@ function quoted(rows: readonly Row[], question: string, maxChars?: number): Bloc
 }
 
 // No cache marks: asks are usually further apart than the five minutes a cached transcript lives.
-async function askWithTranscript($: EngineInterface, model: string, { question, signal }: Ask, rows: readonly Row[], { effort, maxTokens, seconds }: Settings) {
+async function askWithTranscript($: EngineInterface, model: string, { question, signal }: Ask, rows: readonly Row[], { effort, seconds }: Settings) {
 	const content = quoted(rows, question);
-	const request = { model, effort, thinking: true, system: SYSTEM, maxTokens, timeoutMs: seconds * 1000 };
+	const request = { model, effort, thinking: true, system: SYSTEM, maxTokens: MAX_TOKENS, timeoutMs: seconds * 1000 };
 	if (content.some(block => block.type === 'image')) {
 		try {
 			return await $.model.complete({ ...request, prompt: [{ role: 'user', content }] }, { signal });
@@ -181,8 +183,8 @@ async function consult($: EngineInterface, settings: Settings, ask: Ask): Promis
 			total.usd += mine.usd;
 			const took = Math.round(((await $.clock.now()) - startedAt) / 1000);
 			const receipt = `Counsel: ${reply.model ?? model}, ${amounts(mine)}, ${took} s.`;
-			const isCut = !isOutside && reply.usage.output_tokens >= settings.maxTokens;
-			const notes = [...(isCut ? [`Cut off at the output limit of ${settings.maxTokens} tokens.`] : []), ...misses.map(miss => `Tried first: ${miss}.`)];
+			const isCut = !isOutside && reply.usage.output_tokens >= MAX_TOKENS;
+			const notes = [...(isCut ? [`Cut off at the output limit of ${MAX_TOKENS} tokens.`] : []), ...misses.map(miss => `Tried first: ${miss}.`)];
 			return { advice: [reply.text.trim(), '', '---', receipt, ...notes].join('\n') };
 		}
 		if (isDown(reply)) down.add(model);
