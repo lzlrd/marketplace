@@ -90,24 +90,23 @@ ask the user to check the PR out.
    focused manual security pass over the resolved diff.
 
 ## Review — three teammates
+The user sets one model and one effort for all three reviewers, in 4man's plugin options.
+Claude Code filled them in here: model `${user_config.reviewer_model}`, effort
+`${user_config.reviewer_effort}`. A model or effort the user names in the request wins.
+
 Spawn `reviewer` (**4man:reviewer**) first, so that its name exists when the other two
 start, then `compliance-reviewer` (**4man:compliance-reviewer**) and `correctness-reviewer`
-(**4man:correctness-reviewer**); all three work in parallel on the resolved diff. Spawn each
-on the model and effort the user set for it in 4man's plugin options, as Claude Code filled
-them in here:
-- `reviewer`: model `${user_config.reviewer_model}`, effort `${user_config.reviewer_effort}`
-- `compliance-reviewer`: model `${user_config.compliance_reviewer_model}`, effort
-  `${user_config.compliance_reviewer_effort}`
-- `correctness-reviewer`: model `${user_config.correctness_reviewer_model}`, effort
-  `${user_config.correctness_reviewer_effort}`
+(**4man:correctness-reviewer**); all three work in parallel on the resolved diff. When the
+model is `mythos`, which the Agent call has no alias for, spawn **4man:mythos:reviewer**,
+**4man:mythos:compliance-reviewer** and **4man:mythos:correctness-reviewer** instead, under
+the same names and with no `model`: the plain types would silently run on Sonnet.
 
-On the Agent call, pass a model of `fable`, `opus`, `sonnet` or `haiku` as `model` and an
-effort of `low`, `medium`, `high`, `xhigh` or `max` as `effort`. Pass nothing for a field
-that holds anything else (`default`, an empty value, or a value still in its `${…}`
-placeholder form, which the user never set): with no model the reviewer keeps its own
-`sonnet[1m]`, and with no effort it runs at its model's usual effort. A model or effort the
-user names for a reviewer wins. For a model outside those four aliases (a full model ID,
-Mythos, a `[1m]` variant), say that it cannot be set per spawn, and tell the user that
+Otherwise pass a model of `fable`, `opus`, `sonnet` or `haiku` as `model`. Either way pass an
+effort of `low`, `medium`, `high`, `xhigh` or `max` as `effort`. Pass nothing for a field the
+user never set (`default`, an empty value, or a value still in its `${…}` placeholder form):
+with no model a reviewer keeps its own `sonnet[1m]`, and with no effort it runs at its
+model's usual effort. For any model other than those aliases and `mythos` (another full
+model ID, a `[1m]` variant), say that it cannot be set per spawn, and tell the user that
 `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` in the `env` block of their settings remaps an alias, for
 every agent and session that uses it.
 

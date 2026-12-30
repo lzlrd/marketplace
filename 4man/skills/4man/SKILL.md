@@ -103,23 +103,28 @@ The crew is a team, not a chain of file hand-offs. What that changes:
   you. You synthesize; you don't relay every message. Use it for cross-unit wiring, not for
   work one teammate owns alone.
 - **Spawn each role on the model and effort the user set for it.** The user sets these in
-  4man's plugin options, so passing them carries out the user's explicit request. On the
-  Agent call, pass a model of `fable`, `opus`, `sonnet` or `haiku` as `model`, and an effort
-  of `low`, `medium`, `high`, `xhigh` or `max` as `effort`. Anything else means the user set
-  nothing there: `default`, an empty value, or, when Step 0 writes the run record, a value
-  still in its `${…}` placeholder form. Pass nothing for that field, and the agent's own
-  definition applies: Planner on `fable[1m]`, Coder and Tester on `opus[1m]`, all three
-  reviewers on `sonnet[1m]`. With no `effort` passed, effort follows the model. A teammate on
+  4man's plugin options, so passing them carries out the user's explicit request. The
+  reviewer's model and effort go to all three reviewers. On the Agent call, pass a model of
+  `fable`, `opus`, `sonnet` or `haiku` as `model`, and an effort of `low`, `medium`, `high`,
+  `xhigh` or `max` as `effort`. The call has no alias for `mythos`: for a role set to it,
+  spawn `4man:mythos:<role>`, the same agent pinned to Claude Mythos 5.2, in place of
+  `4man:<role>`, with no `model` and the effort as usual. `4man:<role>` would silently run it
+  on its Fable, Opus or Sonnet pin instead. Anything else means the user set nothing there:
+  `default`, an empty value, or, when Step 0 writes the run record, a value still in its
+  `${…}` placeholder form. Pass nothing for that field, and the agent's own definition
+  applies: Planner on `fable[1m]`, Coder and Tester on `opus[1m]`, all three reviewers on
+  `sonnet[1m]`. With no `effort` passed, effort follows the model. A teammate on
   your own model with no `effort` of its own (by default the Coders and Testers when you run
   on Opus) runs at your session's level; a teammate on another model runs at that model's
   saved or default level. Only the **Planner** pins one, `effort: max`, because the spec's
   quality gates the whole run.
   A model or effort the user names for a role, in the request or in a steer, wins for this
   run. Per spawn, `model` takes only those four aliases and `effort` only those five levels.
-  For any other model (a full model ID, Mythos, a `[1m]` variant), say that it cannot be set
-  per spawn rather than pick the nearest alias, which would run the role on a model the user
-  did not choose. Tell them that `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` in the `env` block of
-  their settings remaps an alias, for every agent and session that uses it.
+  For any model other than those aliases and `mythos` (another full model ID, a `[1m]`
+  variant), say that it cannot be set per spawn rather than pick the nearest alias, which
+  would run the role on a model the user did not choose. Tell them that
+  `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` in the `env` block of their settings remaps an alias, for
+  every agent and session that uses it.
   Apart from these settings and the user's requests, pass no `model` or `effort`: either one
   overrides the agent's definition. Recovery is the one exception: a stuck unit may be
   re-spawned on a more capable model; tell the user when that overrides their setting.
@@ -132,10 +137,6 @@ The crew is a team, not a chain of file hand-offs. What that changes:
   - `coder`: model `${user_config.coder_model}`, effort `${user_config.coder_effort}`
   - `tester`: model `${user_config.tester_model}`, effort `${user_config.tester_effort}`
   - `reviewer`: model `${user_config.reviewer_model}`, effort `${user_config.reviewer_effort}`
-  - `compliance-reviewer`: model `${user_config.compliance_reviewer_model}`, effort
-    `${user_config.compliance_reviewer_effort}`
-  - `correctness-reviewer`: model `${user_config.correctness_reviewer_model}`, effort
-    `${user_config.correctness_reviewer_effort}`
 - **Wait for teammates; don't do their work.** The lead's failure mode is starting to implement
   instead of delegating. Spawn the teammates, let them work, synthesize when they report. Steer
   and check in, but don't race them to it.
@@ -151,8 +152,8 @@ The crew is a team, not a chain of file hand-offs. What that changes:
   it, and nudge the one it names if no reply follows. On a real block, change *something* —
   more context, a more capable model, a smaller unit, or ask the human — then re-spawn or
   reassign. Do not re-run a blocked unit unchanged: the same brief on the same model blocks
-  the same way. A re-spawn after `/resume`, or of the Planner or a teammate on Fable after an
-  empty turn (Step 2), is not that case.
+  the same way. A re-spawn after `/resume`, or of the Planner or a teammate on Fable or
+  Mythos after an empty turn (Step 2), is not that case.
 - **Pre-flight the spec once.** Before spawning any Coder, scan `specs.md` for internal
   conflicts — two units that contradict each other or a constraint, or anything the spec
   mandates that the review rubric would treat as a defect (an assertion-free test, a
@@ -224,18 +225,20 @@ built-in Explore subagent works well) to map the subsystems the feature touches,
 findings to the Planner. Skip for small repos.
 
 ## Step 2 — Plan (synchronous; the planner then stays on)
-Spawn a **planner** teammate (the `4man:planner` agent type, named `planner`) with the feature
-request verbatim, the two context blocks (1a/1b), and any exploration findings. Planning
-**always** runs through this agent, spawned with the planner's model and effort from the run
-record (by default its definition's `effort: max`, so the spec comes from one deep pass).
+Spawn a **planner** teammate (the `4man:planner` agent type, or `4man:mythos:planner` when the
+run record puts the planner on `mythos`; named `planner`) with the feature request verbatim,
+the two context blocks (1a/1b), and any exploration findings. Planning **always** runs through
+this agent, spawned with the planner's model and effort from the run record (by default its
+definition's `effort: max`, so the spec comes from one deep pass).
 Never route the planning stage through Workflow/ultracode orchestration instead, even when
 the session has ultracode on: a workflow `agent()` call runs at session effort and bypasses
 that setting. Ultracode, if active, applies to the other stages — not to
 replacing the Planner. Planning comes first, so this step is synchronous: wait for it. It
 writes `.pipeline/specs.md`. Confirm the file exists and is non-trivial; re-spawn once if
-not. One exception, which holds for any teammate on Fable (by default only the Planner): a
-turn that ended with nothing at all may be an unanswered usage-credits consent prompt for
-Fable, which Claude Code drops after five minutes. Tell the user and ask before re-spawning.
+not. One exception, which holds for any teammate on Fable or Mythos (by default only the
+Planner): a turn that ended with nothing at all may be an unanswered usage-credits consent
+prompt for that model, which Claude Code drops after five minutes. Tell the user and ask
+before re-spawning.
 Turn the spec's unit breakdown into the initial **task list** — one coding task per unit, each
 serialized unit depending on the units it must follow.
 
@@ -246,7 +249,8 @@ clarification through you. Release it once the crew reaches the review stage.
 ## Step 3 — Code in parallel (Coder teammates)
 1. Read `.pipeline/specs.md`. Confirm the units are disjoint file sets, with shared-file work and
    migrations marked serialized (they become dependent tasks).
-2. Spawn one **Coder** teammate (`4man:coder`) **per independent unit**, and scale to the job:
+2. Spawn one **Coder** teammate (`4man:coder`, or `4man:mythos:coder` when the run record puts
+   the coder on `mythos`) **per independent unit**, and scale to the job:
    - A **single-feature change** to an existing codebase is usually one unit → **one Coder**.
    - **Larger work or a new-project build/init** fans out — spawn **one Coder per independent
      unit, up to 5 at a time** (that range is the sweet spot; more adds coordination cost
@@ -263,11 +267,12 @@ clarification through you. Release it once the crew reaches the review stage.
 
 ## Step 4 — Test in parallel (Tester teammates, bounded loopback)
 1. Add a test task per unit that depends on the unit's coding task, and spawn **Tester**
-   teammates (`4man:tester`), one per unit/test target, each assigned its test task and
-   given its unit's file list, the two context blocks, the Planner's name, the build mode,
-   and in new-project mode the unit's commit id from its Coder's report. Each proves its
-   unit against the spec's acceptance criteria and edge cases and reports PASS/FAIL (with
-   counts and the key failure) by message, completing its task.
+   teammates (`4man:tester`, or `4man:mythos:tester` when the run record puts the tester on
+   `mythos`), one per unit/test target, each assigned its test task and given its unit's file
+   list, the two context blocks, the Planner's name, the build mode, and in new-project mode
+   the unit's commit id from its Coder's report. Each proves its unit against the spec's
+   acceptance criteria and edge cases and reports PASS/FAIL (with counts and the key failure)
+   by message, completing its task.
 2. Run the **full** suite once for integration.
 3. Track retries **per unit** on the task list. On FAIL with fewer than **2** coder retries for
    that unit: reopen the unit's task and message its Coder teammate the specific failures (fix the
@@ -306,9 +311,12 @@ commit, run the single security pass, then spawn the review team.
 5. **Review — three teammates.** Spawn `reviewer` (**`4man:reviewer`**) first, so that its
    name exists when the other two start, then `compliance-reviewer`
    (**`4man:compliance-reviewer`**) and `correctness-reviewer`
-   (**`4man:correctness-reviewer`**); all three work in parallel. Give each the diff as a
-   command over committed work, `git diff <review base>..HEAD` with the base from the run
-   record: a bare `git diff <review base>` also shows the user's uncommitted files.
+   (**`4man:correctness-reviewer`**); all three work in parallel, on the reviewer's model and
+   effort from the run record. When that model is `mythos`, spawn **`4man:mythos:reviewer`**,
+   **`4man:mythos:compliance-reviewer`** and **`4man:mythos:correctness-reviewer`** instead,
+   under the same names. Give each the diff as a command over committed work,
+   `git diff <review base>..HEAD` with the base from the run record: a bare
+   `git diff <review base>` also shows the user's uncommitted files.
    Teammates cannot spawn teammates, and a teammate's closing text reaches only you, so
    every hand-off here is a message:
    - Tell both sub-reviewers that the Reviewer is named `reviewer`: each **messages its

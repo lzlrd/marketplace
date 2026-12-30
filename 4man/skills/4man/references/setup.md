@@ -88,7 +88,7 @@ working mode: in-place | PR
 working branch: <name>
 default branch: <name>
 build mode: new-project | feature-dev
-crew models: <each of the six roles with the model and effort to pass at spawn: an alias or level marked (config) or (request), or default to pass nothing>
+crew models: <planner, coder, tester and reviewer, each with a model and an effort: an alias, mythos or a level, marked (config) or (request), or default to pass nothing>
 start snapshot: <tree id>
 staged snapshot: <tree id>
 snapshot commit: <the commit HEAD named when the snapshots were taken>
@@ -210,8 +210,9 @@ memory.
    record's `crew models` line, which a re-read never changes.
 2. Take the start commit, review base, modes, branch, crew models, start and staged snapshots,
    and snapshot commit from the record. A record with no `crew models` line comes from an
-   older 4man: pass no model or effort for that run. Do not redo the five items above. Only a
-   `continue` retakes the snapshots.
+   older 4man: pass no model or effort for that run. One with separate `compliance-reviewer`
+   or `correctness-reviewer` entries is from an older 4man too: use its `reviewer` entry for
+   all three. Do not redo the five items above. Only a `continue` retakes the snapshots.
 3. Rebuild the two context blocks (Step 1) if they are no longer in your context: they are
    never on disk.
 4. After a `/resume` the teammates are gone: spawn a new one for each task not marked done.

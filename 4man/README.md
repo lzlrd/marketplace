@@ -74,8 +74,8 @@ ambiguous, it asks once before touching anything.
 ```
 
 Restart the session, then enable agent teams and the Task tools (above). Check:
-`/agents` lists the six `4man:*` agents, `/4man:code-review` is registered, and the `4man` skill
-shows in the skills list.
+`/agents` lists the six `4man:*` agents and their `4man:mythos:*` twins, `/4man:code-review` is
+registered, and the `4man` skill shows in the skills list.
 
 ## Branches
 
@@ -285,6 +285,7 @@ any of them without editing the plugin; see [Configure Them](#configure-them).
 | `planner` | `fable[1m]` | The spec gates the whole run: deepest model, plus `effort: max` |
 | `coder`, `tester` | `opus[1m]` | Implementation and its proof are the hard part |
 | `reviewer`, `compliance-reviewer`, `correctness-reviewer` | `sonnet[1m]` | Three of them run per review; auditing a diff against stated criteria is the cheaper job |
+| A twin of each, in `agents/mythos/` | `claude-mythos-5-2` | Used only for a role whose model you set to `mythos` |
 
 The `[1m]` suffix requests the 1M-token context window. It has no effect on the Anthropic API,
 where the aliases resolve to models with a native 1M window. On other providers an alias can
@@ -292,23 +293,25 @@ resolve to an older model. On a 4.6 model the suffix selects the 1M variant. Whe
 resolves to Sonnet 4.5, the
 [model configuration page](https://code.claude.com/docs/en/model-config#extended-context) lists
 no 1M window for it and does not say what the suffix does, so you can drop the suffix from the
-reviewer files there.
+reviewer files there. Mythos 5.2 has a native 1M window, so its pin has no suffix.
 
 The planner is the costly stage: Fable at maximum effort. On some plans Fable bills to usage
-credits and asks for consent once. In a teammate's session that prompt expires after five
-minutes and the planner's turn ends with no spec, so accept it in a Fable session of your own
-beforehand. To plan on another model, set `planner_model` (below).
+credits and asks for consent once, and Mythos may do the same. In a teammate's session that
+prompt expires after five minutes and the turn ends with nothing done (no spec, for the planner),
+so accept it beforehand in a session of your own on that model. To plan on another model, set
+`planner_model` (below).
 
 Left at `default`, reasoning effort follows the model. A teammate on the same model as your
 session (the coders and testers when you run Opus) runs at your session's level. A teammate on
 another model runs at that model's own saved or default level (`medium` unless you have set one
 for it with `/effort`); the reviewers are in that group unless you run Sonnet. Only the planner
-sets its own, `effort: max` in `agents/planner.md`, which Claude Code applies to in-process
-teammates.
+sets its own, `effort: max` in `agents/planner.md` and its twin, which Claude Code applies to
+in-process teammates.
 
 ### Configure Them
 
-Each agent has two plugin options, a model and an effort. Claude Code asks for them when you
+Each role has two plugin options, a model and an effort. The reviewer's pair sets all three
+reviewers, in a crew run and in `/4man:code-review`. Claude Code asks for the options when you
 install or turn on the plugin in `/plugin`; pick `default` to keep an agent's pin. Change them
 later with `/plugin configure 4man@lzlrd` or in `/config`, where they are rows such as
 **4man planner model** and **4man planner effort**. `/plugin update` does not ask, and
@@ -317,10 +320,12 @@ set them there).
 
 | Option | Values |
 | --- | --- |
-| `planner_model`, `coder_model`, `tester_model`, `reviewer_model`, `compliance_reviewer_model`, `correctness_reviewer_model` | `default`, `fable`, `opus`, `sonnet`, `haiku` |
-| `planner_effort`, `coder_effort`, `tester_effort`, `reviewer_effort`, `compliance_reviewer_effort`, `correctness_reviewer_effort` | `default`, `low`, `medium`, `high`, `xhigh`, `max` |
+| `planner_model`, `coder_model`, `tester_model`, `reviewer_model` | `default`, `mythos`, `fable`, `opus`, `sonnet`, `haiku` |
+| `planner_effort`, `coder_effort`, `tester_effort`, `reviewer_effort` | `default`, `low`, `medium`, `high`, `xhigh`, `max` |
 
-`default` keeps the agent's pin from the table above. Claude Code saves the values in your user
+`default` keeps the agent's pin from the table above. `mythos` is Claude Mythos 5.2: the same
+capabilities and price as Fable 5.2, for organisations Anthropic has approved. Without access,
+Claude Code can move the role to another model. Claude Code saves the values in your user
 settings, where you can also set them directly:
 
 ```json
@@ -333,19 +338,22 @@ settings, where you can also set them directly:
 }
 ```
 
-The lead passes each value as the `model` or `effort` of the call that spawns that agent, which
-overrides the frontmatter pin; `/4man:code-review` does the same for its three reviewers. A crew
-run reads the values when it starts and writes them into `.pipeline/run.md`, so a change made
-mid-run applies from the next run. To change one role for a single run, say so in the request
-("plan on Opus at high effort") or in a steer: that wins over the config for that run. The crew
-still re-spawns a stuck unit on a more capable model when it needs to.
+The lead passes each value but `mythos` (see the limits below) as the `model` or `effort` of the
+call that spawns that agent, which overrides the frontmatter pin; `/4man:code-review` does the
+same for its three reviewers. A crew run reads the values when it starts and writes them into
+`.pipeline/run.md`, so a change made mid-run applies from the next run. To change one role for a
+single run, say so in the request ("plan on Opus at high effort") or in a steer: that wins over
+the config for that run. The crew still re-spawns a stuck unit on a more capable model when it
+needs to.
 
 Limits, all set by Claude Code:
 
 - **Aliases only.** The spawn call takes `fable`, `opus`, `sonnet`, or `haiku`: no full model ID
-  and no `[1m]` suffix (which changes nothing on the Anthropic API). To run a role on a model no
-  alias names, point the alias at it in your settings, for example
-  `"env": { "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-mythos-5-2" }`. That moves the alias for every
+  and no `[1m]` suffix (which changes nothing on the Anthropic API). `mythos` has no alias, so the
+  lead spawns the agent's twin from `agents/mythos/` and passes no model; when a new Mythos version
+  ships, the pin in those six files needs updating. To run a role on any other model, point an
+  alias at it in your settings, for example
+  `"env": { "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-4-8" }`. That moves the alias for every
   session on the machine, not just 4man.
 - **Not in agent frontmatter.** Claude Code substitutes plugin options in skill and command text
   but not in an agent's `model:` or `effort:` line, so the pins stay fixed and the lead applies
@@ -368,5 +376,5 @@ bash 4man/tst/run.sh
 
 They run the git recipes the skill and `/4man:code-review` give, read from the plugin's own text, in
 scratch repositories under `$TMPDIR`, and need only bash and git 2.31 or newer. The last section
-checks that every agent has its model and effort options and that the text which spawns it reads
-them.
+checks that every agent has its model and effort options, that the text which spawns it reads
+them, and that its Mythos twin differs only in its model and description.
