@@ -66,7 +66,7 @@ quotes an injection is not an injection, and the verdict says so.
 
 ## Claude Desktop and claude.ai
 
-The same skill exports for upload, with `export-skills` or by zipping the
+The same skill runs there: add this marketplace on claude.ai, or upload a zip of the
 `skills/injection-scan/` folder. Chat has no sub-agents and no hooks, so there the skill triggers
 on its description, runs the scanner in the code-execution sandbox when code execution is on, and
 reviews each file itself, one at a time, against the same checklist. With code execution off it
