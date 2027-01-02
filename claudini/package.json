@@ -1,6 +1,6 @@
 {
   "name": "claudini",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MCP server that reads video and audio with Google Gemini: transcript, on-screen text and a description, for Claude.",
   "author": "Diab Neiroukh <development@ayoo.by>",
   "license": "PolyForm-Noncommercial-1.0.0",

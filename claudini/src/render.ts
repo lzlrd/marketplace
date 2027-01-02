@@ -7,8 +7,9 @@ import { merge, wordsOf, type Entry, type Side } from './merge.ts';
 import { formatDuration, formatTime, parseTime } from './time.ts';
 
 // window is the part a request answers for; clip is what Gemini was given, which reaches into
-// the neighbouring windows.
-export type Part = { window: Window; clip: Window; answer: Answer } | { window: Window; reason: string };
+// the neighbouring windows. stopped marks an answer whose transcript ended at the window's end,
+// well before the clip's, so later windows answer for everything after that.
+export type Part = { window: Window; clip: Window; answer: Answer; stopped?: true } | { window: Window; reason: string };
 
 export interface Result {
 	media: Media;
@@ -38,6 +39,13 @@ function clock(answer: Answer, clip: Window): (text: string) => number | undefin
 		const time = parseTime(text);
 		return time === undefined ? undefined : Math.min(Math.max(time + shift, clip.start), clip.end);
 	};
+}
+
+// Where the last line of an answer's transcript ends, or undefined when it has none.
+export function heardUntil(answer: Answer, clip: Window): number | undefined {
+	const time = clock(answer, clip);
+	const times = answer.transcript.flatMap(t => [time(t.start), time(t.end)]).filter(t => t !== undefined);
+	return times.length ? Math.max(...times) : undefined;
 }
 
 const line = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -76,7 +84,10 @@ export function render(result: Result): string {
 			const time = clock(part.answer, part.clip);
 			const start = (text: string) => time(text) ?? part.window.start;
 			const end = (from: number, text: string) => Math.max(from, time(text) ?? from);
-			return { window: part.window, clip: part.clip, entries: pick(part.answer, start, end) };
+			const entries = pick(part.answer, start, end);
+			if (!part.stopped) return { window: part.window, clip: part.clip, entries };
+			const to = part.window.end;
+			return { window: part.window, clip: { start: part.clip.start, end: to }, entries: entries.filter(e => e.start <= to).map(e => ({ ...e, end: Math.min(e.end, to) })) };
 		});
 	const timeline = merge('timeline', sides((a, start, end) => a.timeline.map(t => {
 		const from = start(t.start);

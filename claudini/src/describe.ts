@@ -4,13 +4,15 @@
 // Every window is a separate request against the one upload, run a few at a time. Each request's
 // clip reaches OVERLAP_S into the windows either side, so a sentence that crosses a boundary is
 // heard whole, and render.ts keeps each entry once, from the window that heard it whole. A window
-// whose answer hits the output limit is split in half and asked again, down to MIN_WINDOW_S; any
-// window that still fails is reported as a gap with its reason, never left out. The upload is
-// deleted, and the open file closed, whatever happens, including on cancellation.
+// whose answer hits the output limit is split in half and asked again, down to MIN_WINDOW_S. So is
+// the rest of a window whose transcript stops MIN_WINDOW_S or more before its end, because Gemini
+// can give up on a long video's transcript and still report a clean finish. Any window that still
+// fails is reported as a gap with its reason, never left out. The upload is deleted, and the open
+// file closed, whatever happens, including on cancellation.
 
 import { FatalError, type Gemini, type Outcome, type Resolution, type Usage, type Window } from './gemini.ts';
 import { probe, resolvePath, type Media } from './media.ts';
-import { render, type Part } from './render.ts';
+import { heardUntil, render, type Part } from './render.ts';
 import { formatDuration, parseTime } from './time.ts';
 
 export const WINDOW_S = 20 * 60;
@@ -124,11 +126,17 @@ async function describeOpen(media: Media, request: Request, options: Options): P
 				}
 				usage.input += outcome.usage.input;
 				usage.output += outcome.usage.output;
-				if (!outcome.ok && outcome.tooLong && window.end - window.start >= 2 * minimum) {
-					const middle = window.start + (window.end - window.start) / 2;
-					queue.unshift({ start: window.start, end: middle }, { start: middle, end: window.end });
-					total += 2;
-					step(`Splitting ${formatDuration(window.start)}-${formatDuration(window.end)}, whose answer was too long`);
+				// Where to ask again from: the start when the answer was too long, or where its transcript
+				// stopped. An empty transcript is taken to mean that nobody speaks.
+				const until = outcome.ok ? heardUntil(outcome.answer, clip) : outcome.tooLong ? window.start : undefined;
+				const from = Math.max(window.start, until ?? window.end);
+				const left = window.end - from;
+				if (left >= minimum && window.end - window.start >= 2 * minimum) {
+					if (outcome.ok && from > window.start) parts.push({ window: { start: window.start, end: from }, clip, answer: outcome.answer, stopped: true });
+					const again = split({ start: from, end: window.end }, left >= 2 * minimum ? left / 2 : left);
+					queue.unshift(...again);
+					total += again.length;
+					step(`Asking again for ${formatDuration(from)}-${formatDuration(window.end)}, ${outcome.ok ? 'where the transcript stopped' : 'whose answer was too long'}`);
 					spawn();
 					continue;
 				}
