@@ -1,9 +1,11 @@
 // describeMedia against a fake Gemini, over the real fixtures and the real ffprobe.
 
-import { expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describeMedia, type Options, type Request } from '../src/describe.ts';
-import { FatalError, type Gemini } from '../src/gemini.ts';
+import { FatalError, type Gemini, type Outcome, type Window } from '../src/gemini.ts';
 import { answerFor, Fake, mmss } from './fake.ts';
 
 const fixtures = join(import.meta.dir, 'fixtures');
@@ -245,4 +247,72 @@ test('the open file is closed whether the call succeeds or fails', async () => {
 	};
 	await expect(run(refused)).rejects.toThrow('refused');
 	expect(refused.media!.file.fd).toBe(-1);
+});
+
+// 21:26 of blank video with sound, as long as the one whose transcript once came back ending at 01:12.
+let dir: string;
+let long: string;
+
+beforeAll(async () => {
+	dir = await mkdtemp(join(tmpdir(), 'claudini-describe-'));
+	long = join(dir, 'long.mp4');
+	const proc = Bun.spawn(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=s=64x64:r=1', '-f', 'lavfi', '-i', 'anullsrc=r=8000:cl=mono', '-t', '1286', '-c:v', 'mpeg4', '-c:a', 'aac', long], { stdout: 'ignore', stderr: 'inherit' });
+	expect(await proc.exited).toBe(0);
+});
+
+afterAll(async () => {
+	await rm(dir, { recursive: true, force: true });
+});
+
+// What Gemini would say of a clip: a sentence and a slide every five seconds, and one scene. The
+// sentences stop at until, and everything else covers the whole clip.
+function listen(clip: Window, until: number, shift = 0): Outcome {
+	const answer = answerFor(clip, shift);
+	answer.transcript = [];
+	answer.on_screen_text = [];
+	for (let t = 5 * Math.ceil(clip.start / 5); t < clip.end; t += 5) {
+		answer.on_screen_text.push({ at: mmss(t - shift), text: `slide ${t / 5}` });
+		if (t + 5 <= until) answer.transcript.push({ start: mmss(t - shift), end: mmss(t + 5 - shift), speaker: 'Speaker 1', text: `sentence ${t / 5}` });
+	}
+	return { ok: true, answer, usage: { input: 1, output: 1 } };
+}
+
+const numbers = (text: string, word: string) => [...text.matchAll(new RegExp(`${word} (\\d+)`, 'g'))].map(m => Number(m[1]));
+const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+test('a transcript that stops early is kept up to there, and the rest is asked for again', async () => {
+	for (const stop of [10, 72]) {
+		for (const relative of [false, true]) {
+			// Gives up this far into any clip over ten minutes, as it did at 01:12 of 21:26.
+			const fake = new Fake(clip => listen(clip, clip.end - clip.start > 600 ? clip.start + stop : clip.end, relative ? clip.start : 0));
+			const seen: [number, number][] = [];
+			const text = await run(fake, { path: long }, { progress: (done, total) => seen.push([done, total]) });
+			expect(numbers(text, 'sentence')).toEqual(upTo(257));
+			expect(numbers(text, 'slide')).toEqual(upTo(258));
+			expect(text).toMatch(/## Timeline\n\n- 00:00-21:2\d scene 00:00\n\n## Transcript/);
+			expect(text).not.toContain('## Gaps');
+			expect(fake.calls.length).toBeLessThan(10);
+			expect(seen.at(-1)![0]).toBe(seen.at(-1)![1]);
+		}
+	}
+});
+
+test('speech that ends early costs one more look at the rest, and is not a gap', async () => {
+	const fake = new Fake(clip => listen(clip, 1200));
+	const text = await run(fake, { path: long });
+	expect(fake.calls.map(c => c.window)).toEqual([{ start: 0, end: expect.closeTo(1286, 0) }, { start: 1170, end: expect.closeTo(1286, 0) }]);
+	expect(numbers(text, 'sentence')).toEqual(upTo(240));
+	expect(text).not.toContain('## Gaps');
+	// Nobody speaks at all: nothing to ask again for.
+	const silent = new Fake(clip => listen(clip, 0));
+	await run(silent, { path: long });
+	expect(silent.calls).toHaveLength(1);
+});
+
+test('when asking again fails, what was heard is kept and the rest is a gap', async () => {
+	const fake = new Fake(clip => (clip.start === 0 ? listen(clip, 72) : { ok: false, reason: 'HTTP 503: overloaded', usage: { input: 0, output: 0 } }));
+	const text = await run(fake, { path: long });
+	expect(numbers(text, 'sentence')).toEqual(upTo(14));
+	expect(text).toContain('- 01:10-11:18 was not described: HTTP 503: overloaded. Ask again with start 01:10 and end 11:18.');
+	expect(text).toContain('- 11:18-21:26 was not described');
 });

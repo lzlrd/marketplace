@@ -1,6 +1,6 @@
 {
   "name": "claudini",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Read video and audio with Google Gemini, which Claude cannot watch or hear. Bundles the claudini MCP server (describe_media): a verbatim, timestamped transcript with speakers, the on-screen text, a timeline and a summary of a local file. Requires Bun >= 1.3 and FFmpeg's ffprobe on PATH, and a Gemini API key.",
   "author": {
     "name": "Diab Neiroukh",
